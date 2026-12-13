@@ -38,10 +38,10 @@ print(colnames(meta_subset_df))
 message("Preparing and plotting SCFA data (Figure S9 reproduction)...")
 
 # Ensure 'Diet' column is a factor for consistent plotting order.
-meta_scfa_df$Diet <- factor(meta_scfa_df$Diet, levels = c("Cellulose", "Inulin", "Pectin", "Assorted Fiber"))
+scfa_df$Diet <- factor(scfa_df$Diet, levels = c("Cellulose", "Inulin", "Pectin", "Assorted Fiber"))
 
 # Reshape SCFA data to long format for ggplot2.
-scfa_long_df <- meta_scfa_df %>%
+scfa_long_df <- scfa_df %>%
   select(Diet, Acetate, Propionate, Butyrate, Total.SCFA) %>%
   pivot_longer(
     cols = c(Acetate, Propionate, Butyrate, Total.SCFA),
