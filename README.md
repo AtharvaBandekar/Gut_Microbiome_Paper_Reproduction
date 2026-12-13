@@ -60,8 +60,6 @@ The phylogenetic tree (`tree.nwk`) was exported from the authors' `rooted-tree.q
 - A second conda environment, `bioinfo_general`, holds sra-tools, FastQC and MultiQC. They were split because their dependencies conflicted (LibMambaUnsatisfiableError with MultiQC and QIIME 2 packages).
 - Developed on macOS.
 
-[FILL IN: how to run, for example the R script or Rmd name that produces the figures, and a `renv` or `sessionInfo()` file if you have one.]
-
 ## Limitations and next steps
 
 - Run DADA2 on the raw reads (on an HPC cluster or in R with more memory) so the pipeline starts from FASTQ.
