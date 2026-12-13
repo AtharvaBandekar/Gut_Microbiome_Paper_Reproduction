@@ -1,102 +1,79 @@
-# Gut Microbiome & Dietary Fiber: A Bioinformatics Paper Reproduction
+# Gut microbiome and dietary fiber: re-analysis of a published 16S dataset
 
-## Project Overview
-This repository details a bioinformatics project focused on reproducing key findings from the paper "[Gut microbiome variation modulates the effects of dietary fiber on host metabolism](https://doi.org/10.1186/s40168-021-01061-6)" by Murga-Garrido et al. (2021). The project showcases my skills in bioinformatics workflows, data analysis, and data visualizations.
+An R re-analysis of the 16S and metabolite data from Murga-Garrido et al., "Gut microbiome variation modulates the effects of dietary fiber on host metabolism", *Microbiome* 2021 ([DOI](https://doi.org/10.1186/s40168-021-01061-6), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC7593586/)). I used the authors' processed ASV table, taxonomy and metadata to make diversity, composition, short-chain fatty acid (SCFA) and host phenotype plots by diet.
 
-## Original Paper
-* **Title:** Gut microbiome variation modulates the effects of dietary fiber on host metabolism
-* **Authors:** Sofia M. Murga-Garrido, Qilin Hong, Tzu-Wen L. Cross, et al.
-* **Journal:** Microbiome (2021) 9:117
-* **DOI:** [10.1186/s40168-021-01061-6](https://doi.org/10.1186/s40168-021-01061-6)
-* **PubMed:** [PMC7593586](https://pmc.ncbi.nlm.nih.gov/articles/PMC7593586/)
+## What this is and is not
 
-## Goals of this Reproduction
-The primary goals of this project were to:
-* Reproduce the 16S rRNA gene sequencing data analysis pipeline.
-* Gain experience with command-line tools, R programming for bioinformatics, and data visualization.
-* Demonstrate skills in managing computational environments and troubleshooting complex bioinformatics workflows.
-* (Initially aimed to include RNA-seq, but scopes were adjusted due to computational constraints and data availability challenges.)
+- **It is** a practice re-analysis in R (phyloseq, vegan, tidyverse) of data the authors already processed.
+- **It is not** a reproduction of their 16S pipeline. I downloaded the 88 raw FASTQ files (ENA PRJEB40242), but DADA2 denoising and a working QIIME 2 install were not feasible on my laptop's RAM, so every figure here comes from the authors' processed tables.
+- **The taxonomy plot has a known problem.** The feature IDs in the authors' `asv_table_full.csv` and `taxonomy_table_full.csv` did not fully match, so I could not build one phyloseq object with taxonomy. The phylum bar plot uses only the ASVs that appear in both tables. I do not know how much of the community that leaves out, so treat it as illustrative.
+- **No statistical tests were run.** Everything under "Observations" is read off plots. I have not tested any of it with ANOVA, PERMANOVA or similar.
 
-## Key Findings
-* **Alpha Diversity (Shannon):** Alpha diversity, measured by the Shannon index, showed noticeable differences across dietary groups. The Inulin diet, in particular, appeared to exhibit a slightly lower median diversity and a narrower interquartile range compared to the Assorted Fiber, Cellulose, and Pectin diets.
-* **Beta Diversity (Jaccard) PCoA:** Beta diversity analysis, using Jaccard distance, revealed distinct clustering of microbial communities based on diet type. The Inulin and Pectin groups showed more separation in the ordination space, with less overlap compared to the Assorted Fiber and Cellulose groups, suggesting unique community structures induced by these specific fibers.
-* **Taxonomic Composition (Phylum Bar Plot):** At the phylum level, Firmicutes and Bacteroidetes were consistently the most dominant groups across all dietary interventions. The Inulin diet showed a subtle but visible increase in the relative abundance of Verrucomicrobia (represented by a thin pink band) compared to other diets, which is often associated with the Akkermansia genus.
-* **Short-Chain Fatty Acids (SCFAs):** Analysis of cecal SCFAs (Acetate, Propionate, Butyrate, Total SCFA) revealed clear diet-specific patterns. Pectin and Assorted Fiber diets generally showed higher concentrations across all measured SCFAs (Acetate, Propionate, Butyrate, Total SCFA) compared to Cellulose and Inulin diets. The Inulin diet, while showing intermediate levels for some SCFAs, notably had the lowest median for Propionate.
-* **Host Metabolic Phenotypes:** Key host metabolic phenotypes also varied by diet.
-    * **Epididymal Fat Pad (% of BW) & Liver Triglycerides:** Both metrics showed similar trends, with the Cellulose and Assorted Fiber diets associated with generally higher values, while the Pectin and Inulin diets resulted in lower values, particularly for Pectin.
-    * **Glucose (arbitrary units):** The Cellulose diet was associated with the highest median glucose levels, while the Inulin diet showed the lowest median. Assorted Fiber and Pectin diets had intermediate glucose levels.  
+## Observations (from the plots, untested)
 
-## Computational Environment Setup
-* **Operating System:** macOS (Started on WSL).
-* **Conda:** Utilized Miniconda for environment management.
-    * Channels configured: `conda-forge`, `bioconda`, `defaults`.
-    * Dedicated environments created to manage conflicting dependencies:
-        * `bioinfo_general`: Python 3.8, `sra-tools` (for `fastq-dump`), `fastqc`, `multiqc`, `pandas`.
-        * `bioinfo_R`: R 4.x, `tidyverse`, `phyloseq`, `vegan`, `ape` (for R-based analysis).
-* **R & RStudio:** R (version 4.5.1) and RStudio Desktop (version 2025.05.1) for analysis execution.
-* **Key Troubleshooting Overcome:**
-    * **WSL/Windows to macOS Migration:** Successfully re-established entire pipeline on a new operating system.
-    * **Persistent `wget`/`curl` `404` errors:** Solved by understanding HTML redirects and using `curl -L -O` for `raw.githubusercontent.com` URLs, and manual browser downloads for `data.qiime2.org` URLs.
-    * **Conda Dependency Conflicts (LibMambaUnsatisfiableError):**
-        * Initially faced with `multiqc` (due to `requests`/`urllib3` conflicts).
-        * Persisted with `deblur`/`sortmerna 2.0` during QIIME 2 installation.
-        * **Solution:** Implemented strategic **environment splitting** (`bioinfo_general` for general tools, `bioinfo_R` for R-based tools) to isolate conflicting dependencies, which successfully resolved the issue.
-    * **`qiime` command not found:** Debugged `q2cli` installation issues (ultimately leading to the decision to pivot to R/Python directly).
-    * **Metadata Formatting (`meta_full.csv` to `.tsv`):** Successfully identified and fixed issues with `""` headers and CSV vs. TSV formatting required by R.
-    * **ASV/Taxonomy Feature ID Mismatch:** Addressed the fundamental feature ID mismatch between `asv_table_full.csv` and `taxonomy_table_full.csv` by acknowledging the limitation and adjusting the analysis approach in R.  
-
-## Data Acquisition
-* **Raw 16S Amplicon Data:** Obtained 88 paired-end FASTQ files from the European Nucleotide Archive (ENA) (Accession: PRJEB40242) using `fastq-dump`. This data forms the basis of the pipeline, though the processed versions were used for final plots.
-* **Processed Data & Metadata:**
-    * `meta_full.csv`: Comprehensive sample metadata.
-    * `asv_table_full.csv`: Authors' processed ASV count table.
-    * `taxonomy_table_full.csv`: Authors' processed taxonomy table.
-    * These files were downloaded from the authors' GitHub repository `https://github.com/KiRinHong/fiberNmicrobiome/tree/main/extdata`.
-* **Phylogenetic Tree:** The unrooted phylogenetic tree (`tree.nwk`) was derived from the authors' `rooted-tree.qza` artifact (from a QIIME 2 pipeline not fully reproducible here) by exporting it via `view.qiime2.org`.
-* **Processed Metabolomics Data:**
-    * `meta_scfa.csv`: Processed Short-Chain Fatty Acid (SCFA) concentrations.
-    * `meta_subset.csv`: Processed main serum metabolite concentrations.
-    * These files were downloaded from the authors' GitHub repository `https://github.com/KiRinHong/fiberNmicrobiome/tree/main/extdata`.
-
-## Analysis Workflow
-The analysis was performed using R (version 4.5.1) and RStudio, primarily leveraging the `tidyverse` and `phyloseq` packages.
-
-1.  **Data Loading & Initial Preparation:** Raw ASV counts, raw taxonomy, and sample metadata were loaded. Critical R behaviors (prepending 'X' to numeric column names) were handled to ensure ASV ID consistency. An initial `phyloseq` object was created with ASV counts and sample metadata.
-    * **Limitation:** Due to an observed fundamental mismatch in feature (ASV) IDs between the author's `asv_table_full.csv` and `taxonomy_table_full.csv`, a full `phyloseq` object with integrated taxonomy could not be created directly. Downstream analyses requiring matched ASV counts and taxonomy were performed on the intersection of available features.
-2.  **Phylogenetic Tree Integration:** The phylogenetic tree (`tree.nwk`) was loaded and integrated into the `phyloseq` object.
-3.  **Data Normalization (Rarefaction):** Samples were rarefied to a depth of 2671 reads per sample using `rarely_even_depth` to account for varying sequencing depths, normalizing data for diversity comparisons.
-4.  **Alpha Diversity Analysis:** Shannon diversity index and Faith's Phylogenetic Diversity (PD) were calculated, and box plots generated to visualize diversity within samples across different dietary groups.
-5.  **Beta Diversity Analysis:** Jaccard, Unweighted UniFrac, and Weighted UniFrac distances were calculated. Principal Coordinates Analysis (PCoA) was performed on these distances, and plots generated, colored by `Diet` type, to visualize community clustering.
-6.  **Basic Taxonomic Composition (Phylum Level Bar Plot):** Common features between the ASV table and taxonomy table were identified. Counts were aggregated to the Phylum level, relative abundances calculated, and a stacked bar plot generated to visualize the composition across diets.
-7.  **Metabolomics Analysis:** Processed SCFA and host metabolic phenotype data (`meta_scfa.csv`, `meta_subset.csv`) were loaded and analyzed.
-    * Plots similar to Figure S9 (SCFA levels) and Figure 2 (host phenotypes) were generated to visualize changes across dietary groups.
-    * **Note:** The provided `meta_scfa.csv` file did not contain data for all SCFAs/BCFAs mentioned in the original paper's Figure S9 (e.g., Isobutyrate, Valerate, Isovalerate).
+- **Alpha diversity (Shannon).** The inulin group looked slightly lower in median diversity, with a narrower spread, than assorted fiber, cellulose and pectin.
+- **Beta diversity (Jaccard PCoA).** Samples grouped partly by diet. Inulin and pectin overlapped less with the other groups than assorted fiber and cellulose overlapped with each other.
+- **Phylum composition.** Firmicutes and Bacteroidetes dominated all diets. Inulin showed a thin extra band of Verrucomicrobia. This is the plot affected by the ID mismatch above.
+- **SCFAs.** Pectin and assorted fiber generally had higher acetate, propionate, butyrate and total SCFA than cellulose and inulin. Inulin had the lowest median propionate. The provided `meta_scfa.csv` did not include every SCFA and BCFA in the paper's Figure S9 (for example isobutyrate, valerate, isovalerate).
+- **Host phenotypes.** Epididymal fat pad (% body weight) and liver triglycerides were higher for cellulose and assorted fiber and lower for pectin and inulin. Median glucose was highest for cellulose and lowest for inulin.
 
 ## Results
 
-* **Alpha Diversity (Shannon by Diet):** ![Shannon Alpha Diversity](results/16S_results/figures/alpha_diversity_shannon.png)
-* **Beta Diversity (Jaccard PCoA by Diet):** ![Jaccard Beta Diversity](results/16S_results/figures/beta_diversity_jaccard.png)
-* **Taxonomic Composition (Phylum Bar Plot by Diet):** ![Phylum Bar Plot](results/16S_results/figures/phylum_barplot.png)
-* **Short-Chain Fatty Acids (SCFAs):** ![SCFA Boxplots](results/metabolomics_results/figures/scfa_boxplot.png)
-* **Host Metabolic Phenotypes:** ![Host Phenotypes Boxplots](results/metabolomics_results/figures/host_phenotypes_boxplot.png)
+| Figure | File |
+|---|---|
+| Shannon diversity by diet | `results/16S_results/figures/alpha_diversity_shannon.png` |
+| Jaccard PCoA by diet | `results/16S_results/figures/beta_diversity_jaccard.png` |
+| Phylum bar plot by diet | `results/16S_results/figures/phylum_barplot.png` |
+| SCFA boxplots | `results/metabolomics_results/figures/scfa_boxplot.png` |
+| Host phenotype boxplots | `results/metabolomics_results/figures/host_phenotypes_boxplot.png` |
 
-## Limitations & Future Work
-* **Computational Constraints:** Initial attempts to run computationally intensive steps (e.g., DADA2 denoising on raw data, full QIIME 2 framework, RNA-seq analysis) were challenging due to system RAM limitations. This necessitated a pivot to using authors' pre-processed data for parts of the analysis.
-* **QIIME 2 Installation Issues:** Despite extensive troubleshooting, a stable command-line QIIME 2 environment could not be established on the MacBook, leading to a pivot to R/Python for all downstream analyses.
-* **Data Mismatches:** A significant challenge was the observed mismatch in feature (ASV) IDs between the authors' `asv_table_full.csv` and `taxonomy_table_full.csv` from the `extdata` folder. This prevented direct combination of all data into a single `phyloseq` object and limited the scope of some taxonomic analyses (e.g., precise taxonomic filtering for specific phyla).
-* **Future Work:**
-    * Re-attempt a full, end-to-end 16S pipeline from raw reads (using DADA2 in R, or on an HPC) to validate findings.
-    * Explore alternative metabolomics data sources or methods if raw data becomes available.
-    * Perform statistical tests on alpha/beta diversity differences (e.g., ANOVA, PERMANOVA) to quantify observations.
-    * Conduct differential abundance analysis (e.g., ANCOM, DESeq2, or LEfSe in R/Python) to identify specific differentially abundant taxa.
+![Shannon diversity](results/16S_results/figures/alpha_diversity_shannon.png)
+![Jaccard PCoA](results/16S_results/figures/beta_diversity_jaccard.png)
+
+Faith's PD, unweighted UniFrac and weighted UniFrac were also calculated, but I did not include them in the figures above.
+
+## Data
+
+Processed files come from the authors' repository, [KiRinHong/fiberNmicrobiome](https://github.com/KiRinHong/fiberNmicrobiome/tree/main/extdata) (`extdata/`):
+
+- `meta_full.csv`: sample metadata
+- `asv_table_full.csv`: ASV counts
+- `taxonomy_table_full.csv`: ASV taxonomy
+- `meta_scfa.csv`: SCFA concentrations
+- `meta_subset.csv`: host metabolic phenotypes
+
+The phylogenetic tree (`tree.nwk`) was exported from the authors' `rooted-tree.qza` through view.qiime2.org. Raw reads (88 paired-end FASTQ) are at ENA under PRJEB40242 and were not used for the figures.
+
+## Workflow
+
+1. Load counts, taxonomy and metadata. R prepends "X" to numeric column names, so ASV IDs were cleaned to match.
+2. Build a phyloseq object from the counts and metadata, then add the tree.
+3. Rarefy to 2,671 reads per sample (`rarefy_even_depth`).
+4. Alpha diversity: Shannon index and Faith's PD, as boxplots by diet.
+5. Beta diversity: Jaccard, unweighted UniFrac and weighted UniFrac, then PCoA colored by diet.
+6. Composition: keep ASVs present in both the count and taxonomy tables, aggregate to phylum, convert to relative abundance, draw stacked bars.
+7. Metabolites: boxplots of SCFAs and host phenotypes by diet, modeled on the paper's Figure S9 and Figure 2.
+
+## Environment
+
+- R 4.5.1 and RStudio, with phyloseq, vegan, ape and tidyverse (conda environment `bioinfo_R`).
+- A second conda environment, `bioinfo_general`, holds sra-tools, FastQC and MultiQC. They were split because their dependencies conflicted (LibMambaUnsatisfiableError with MultiQC and QIIME 2 packages).
+- Developed on macOS.
+
+[FILL IN: how to run, for example the R script or Rmd name that produces the figures, and a `renv` or `sessionInfo()` file if you have one.]
+
+## Limitations and next steps
+
+- Run DADA2 on the raw reads (on an HPC cluster or in R with more memory) so the pipeline starts from FASTQ.
+- Fix or explain the ASV ID mismatch, then redo the taxonomy plot on the full set of ASVs.
+- Add PERMANOVA for beta diversity and ANOVA or Kruskal-Wallis for alpha diversity, with multiple-testing correction.
+- Add differential abundance testing (ANCOM-BC, DESeq2 or LEfSe).
+- The paper also had RNA-seq, which I did not attempt.
+
+## About the AI assistance
+
+I am new to computational biology. I used Google Gemini to help me understand the workflow and packages, and to help draft the first version of this README. I ran the code, debugged it and made the analysis choices myself.
 
 ## Contact
-Atharva Bandekar  
-[LinkedIn](https://www.linkedin.com/in/atharva-bandekar/)
 
-## Declarations  
-As I am new to computational biology, I have used AI (Google Gemini) in an assistive capacity to help me understand bioinformatics workflows and various packages required for these workflows. Additionally, I also used AI (Google Gemini), to help strcuture the generate markdown code for this README.md file.  
-
-All code execution, problem-solving, and learning was performed by myself, Atharva Bandekar.  
-
----
+Atharva Bandekar, [LinkedIn](https://www.linkedin.com/in/atharva-bandekar/)
